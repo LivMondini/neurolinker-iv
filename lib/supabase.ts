@@ -3,8 +3,8 @@
 import { createClient } from "@supabase/supabase-js";
 import type { PatientSummary, EngagementLevel } from "@/lib/neurolinker-data";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const supabaseUrl = "https://gsibdrjotouyhqqvlorv.supabase.co";
+const supabaseAnonKey = "sb_publishable_J4iGwQw-6Y-5wtD0qmOZOA_AL0rhAd5";
 
 if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error(
@@ -353,6 +353,7 @@ export type BaulData = {
     label: string;
     media_path: string | null;
     content: string | null;
+    ano?: number | null;
     created_at: string;
     url?: string | null;
   }>;
@@ -399,6 +400,7 @@ export async function pacienteSair(): Promise<void> {
   }
   limparTokenSessao();
 }
+
 export type TipoAtividade = "entrou" | "abriu_baul" | "memoria_do_dia" | "jogo";
 
 // Registra atividade do paciente. Nunca lança erro e nunca bloqueia a tela:
@@ -419,6 +421,7 @@ export async function registrarAtividade(
     // atividade não registrada não pode atrapalhar o idoso
   }
 }
+
 // ---------------------------------------------------------------------------
 // Memórias (fotos, áudios, relatos de vida)
 // media_path é o caminho dentro de um bucket PRIVADO do Storage — nunca uma
@@ -434,13 +437,14 @@ export async function fetchMemorias(pacienteId: string) {
   if (error) throw error;
   return data;
 }
+
 export async function uploadMemoria(dados: {
   pacienteId: string;
   type: "photo" | "text";
   label: string;
   mediaPath?: string;
   content?: string;
-  ano?: number | null; // <- NOVO
+  ano?: number | null;
 }) {
   const { data, error } = await supabase
     .from("memorias")
@@ -546,6 +550,7 @@ export async function obterBaulComMidia() {
   }
   return await res.json();
 }
+
 export async function deletePerguntaJogo(id: string): Promise<void> {
   const { error } = await supabase.from("perguntas_jogo").delete().eq("id", id);
   if (error) throw error;
@@ -618,11 +623,17 @@ export async function deleteMemoria(memoriaId: string): Promise<void> {
     .single();
   if (erroBusca) throw erroBusca;
 
-  const { error } = await supabase
+  const { data: apagadas, error } = await supabase
     .from("memorias")
     .delete()
-    .eq("id", memoriaId);
+    .eq("id", memoriaId)
+    .select("id");
   if (error) throw error;
+  if (!apagadas || apagadas.length === 0) {
+    throw new Error(
+      "Sem permissão para excluir esta memória. Verifique as policies (RLS) da tabela memorias.",
+    );
+  }
 
   if (mem?.media_path) {
     try {
@@ -632,6 +643,7 @@ export async function deleteMemoria(memoriaId: string): Promise<void> {
     }
   }
 }
+
 // Edita título, relato e ano de uma memória (ano null = fica só no Baú).
 export async function updateMemoria(
   memoriaId: string,
@@ -650,6 +662,7 @@ export async function updateMemoria(
   if (error) throw error;
   return data;
 }
+
 export type EventoAtividade = {
   id: string;
   tipo: TipoAtividade;
@@ -673,6 +686,7 @@ export async function fetchEventosAtividade(
   if (error) throw error;
   return data as EventoAtividade[];
 }
+
 export type ResumoAtividade = {
   ultima: string | null; // ISO do evento mais recente (últimos 30 dias)
   diasAtivos7: number;
