@@ -23,6 +23,22 @@ type Memoria = BaulData["memorias"][number] & {
 };
 type Pergunta = BaulData["perguntas"][number];
 
+// Assina a URL de cada memória que tem arquivo (usado no preview E no baú real).
+async function assinarUrls(memorias: Memoria[]): Promise<Memoria[]> {
+  return Promise.all(
+    memorias.map(async (m) => {
+      if (!m.media_path) return m;
+      try {
+        return { ...m, url: await obterUrlAssinada(m.media_path) };
+      } catch (e) {
+        // Não engole mais em silêncio: ajuda a achar erro de permissão do Storage
+        console.error("Falha ao assinar URL:", m.media_path, e);
+        return m;
+      }
+    }),
+  );
+}
+
 // Memória do dia: só foto ou relato (áudio foi removido do app).
 // Muda a cada dia, mas fica estável durante o mesmo dia.
 function escolherMemoriaDoDia(memorias: Memoria[]): Memoria | null {
@@ -53,7 +69,9 @@ export function PatientChest({
     memorias: Memoria[];
     perguntas: Pergunta[];
   } | null>(null);
+  const [baulAssinado, setBaulAssinado] = useState<Memoria[] | null>(null);
 
+  // Preview do cuidador: busca no banco e assina as URLs
   useEffect(() => {
     if (baul || !patient?.id) {
       setPreview(null);
@@ -66,16 +84,7 @@ export function PatientChest({
           fetchMemorias(patient.id),
           fetchPerguntasJogo(patient.id),
         ]);
-        const memorias: Memoria[] = await Promise.all(
-          (mems as Memoria[]).map(async (m) => {
-            if (!m.media_path) return m;
-            try {
-              return { ...m, url: await obterUrlAssinada(m.media_path) };
-            } catch {
-              return m;
-            }
-          }),
-        );
+        const memorias = await assinarUrls(mems as Memoria[]);
         if (!cancelado)
           setPreview({ memorias, perguntas: pergs as Pergunta[] });
       } catch {
@@ -87,10 +96,33 @@ export function PatientChest({
     };
   }, [baul, patient?.id]);
 
-  const dados = (baul ?? preview) as {
-    memorias: Memoria[];
-    perguntas: Pergunta[];
-  } | null;
+  // Acesso real do paciente: assina as URLs das memórias que vieram no baú
+  useEffect(() => {
+    if (!baul) {
+      setBaulAssinado(null);
+      return;
+    }
+    let cancelado = false;
+    (async () => {
+      const memorias = await assinarUrls(baul.memorias as Memoria[]);
+      if (!cancelado) setBaulAssinado(memorias);
+    })();
+    return () => {
+      cancelado = true;
+    };
+  }, [baul]);
+
+  const dados = useMemo(() => {
+    if (baul) {
+      return {
+        // Enquanto assina, mostra o texto sem foto; depois entram as URLs
+        memorias: baulAssinado ?? (baul.memorias as Memoria[]),
+        perguntas: baul.perguntas as Pergunta[],
+      };
+    }
+    return preview;
+  }, [baul, baulAssinado, preview]);
+
   const modoReal = !!dados;
 
   const nome = baul?.paciente.name ?? patient?.name;
@@ -111,6 +143,7 @@ export function PatientChest({
     () => (dados?.memorias ?? []).filter((m) => m.type === "photo" && m.url),
     [dados],
   );
+
   // Só registra no acesso REAL do paciente (baul), nunca no preview do cuidador.
   const registrouBaul = useRef(false);
   const registrouMemoriaDia = useRef(false);
@@ -143,12 +176,7 @@ export function PatientChest({
 
         <header className="flex items-center gap-4">
           <Avatar className="size-20 border-4 border-white shadow-md sm:size-24">
-            {avatarUrl && (
-              <AvatarImage
-                src={avatarUrl}
-                alt=""
-              />
-            )}
+            {avatarUrl && <AvatarImage src={avatarUrl} alt="" />}
             <AvatarFallback className="bg-sky-100 text-2xl font-semibold text-sky-700">
               {iniciais}
             </AvatarFallback>
