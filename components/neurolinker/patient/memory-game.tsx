@@ -130,7 +130,7 @@ export function MemoryGame({ perguntas, onFinish }: Props) {
                 size="lg"
                 onClick={() => handleAnswer(false)}
                 variant="outline"
-                className="h-16 flex-1 rounded-xl border-2 border-rose-800 bg-rose-50 text-xl font-bold text-rose-900 hover:bg-rose-100 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                className="h-14 flex-1 rounded-xl border-0 !bg-red-600 text-lg font-bold !text-white hover:!bg-red-700"
               >
                 <X
                   className="size-7"
