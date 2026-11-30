@@ -61,7 +61,6 @@ export function MemoryManager({ patient }: { patient?: PatientSummary }) {
   const [sucesso, setSucesso] = useState("");
   const [memorias, setMemorias] = useState<Memoria[]>([]);
 
-  // Estados para controle de edição e exclusão
   const [editandoMemoria, setEditandoMemoria] = useState<Memoria | null>(null);
   const [excluindoId, setExcluindoId] = useState<string | null>(null);
 
@@ -142,13 +141,16 @@ export function MemoryManager({ patient }: { patient?: PatientSummary }) {
       return;
     }
     setErro("");
+    setSucesso("");
     setExcluindoId(item.id);
     try {
       await deleteMemoria(item.id);
       if (editandoMemoria?.id === item.id) {
         cancelarEdicao();
       }
-      await carregarMemorias();
+      setMemorias((prev) => prev.filter((m) => m.id !== item.id));
+      setSucesso("Memória excluída!");
+      setTimeout(() => setSucesso(""), 3000);
     } catch (e) {
       console.error("Erro ao excluir memória:", e);
       setErro(mensagemErro(e, "Erro ao excluir a memória."));
@@ -163,7 +165,6 @@ export function MemoryManager({ patient }: { patient?: PatientSummary }) {
 
     if (!patient?.id) return setErro("Selecione um paciente primeiro.");
 
-    // Se estiver criando, precisa de foto ou relato; se estiver editando uma foto existente, pode só editar título/ano
     const temFotoExistente = Boolean(editandoMemoria?.media_path);
     if (!foto && !temFotoExistente && !relato.trim()) {
       return setErro("Escolha uma foto ou escreva um relato.");
@@ -185,7 +186,6 @@ export function MemoryManager({ patient }: { patient?: PatientSummary }) {
     setSalvando(true);
     try {
       if (editandoMemoria) {
-        // MODO EDIÇÃO: atualiza título, relato e ano no banco
         await updateMemoria(editandoMemoria.id, {
           label,
           content: relato.trim() || null,
@@ -194,7 +194,6 @@ export function MemoryManager({ patient }: { patient?: PatientSummary }) {
         cancelarEdicao();
         setSucesso("Memória atualizada!");
       } else {
-        // MODO CRIAÇÃO
         if (foto) {
           const path = await uploadArquivoMemoria(patient.id, foto);
           await uploadMemoria({
@@ -449,70 +448,70 @@ export function MemoryManager({ patient }: { patient?: PatientSummary }) {
               Nenhuma memória cadastrada ainda.
             </p>
           ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {lista.map((item) => {
                 const estaEditando = editandoMemoria?.id === item.id;
                 return (
                   <div
                     key={item.id}
-                    className={`group relative overflow-hidden rounded-xl border bg-card transition ${
+                    className={`flex flex-col overflow-hidden rounded-xl border bg-card transition ${
                       estaEditando
                         ? "border-[#0284c7] ring-2 ring-[#0284c7]/30"
                         : "border-border"
                     }`}
                   >
-                    {/* Botões de Editar e Excluir no topo do card */}
-                    <div className="absolute right-2 top-2 z-10 flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => iniciarEdicao(item)}
-                        title="Editar memória"
-                        aria-label={`Editar ${item.label}`}
-                        className="rounded-lg bg-white/90 p-1.5 text-slate-700 shadow-sm backdrop-blur-sm transition hover:bg-[#0284c7] hover:text-white"
-                      >
-                        <Pencil className="size-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleExcluir(item)}
-                        disabled={excluindoId === item.id}
-                        title="Excluir memória"
-                        aria-label={`Excluir ${item.label}`}
-                        className="rounded-lg bg-white/90 p-1.5 text-red-600 shadow-sm backdrop-blur-sm transition hover:bg-red-600 hover:text-white disabled:opacity-50"
-                      >
-                        {excluindoId === item.id ? (
-                          <Loader2 className="size-3.5 animate-spin" />
-                        ) : (
-                          <Trash2 className="size-3.5" />
-                        )}
-                      </button>
-                    </div>
-
                     {item.type === "photo" && item.url ? (
                       <img
                         src={item.url}
                         alt={item.label}
                         loading="lazy"
-                        className="h-32 w-full object-cover"
+                        className="h-36 w-full object-cover"
                       />
                     ) : (
-                      <p className="line-clamp-5 h-32 overflow-hidden bg-slate-50 p-3 pt-8 text-xs">
+                      <p className="line-clamp-5 h-36 overflow-hidden bg-slate-50 p-3 text-xs">
                         {item.content}
                       </p>
                     )}
-                    <div className="flex items-center justify-between gap-2 p-2.5">
-                      <span className="truncate text-xs font-medium">
-                        {item.label}
-                      </span>
-                      <span
-                        className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                          item.ano
-                            ? "bg-blue-100 text-blue-800"
-                            : "bg-slate-100 text-slate-500"
-                        }`}
-                      >
-                        {item.ano ?? "Baú"}
-                      </span>
+
+                    <div className="flex flex-1 flex-col justify-between gap-3 p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-sm font-medium">
+                          {item.label}
+                        </span>
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                            item.ano
+                              ? "bg-blue-100 text-blue-800"
+                              : "bg-slate-100 text-slate-500"
+                          }`}
+                        >
+                          {item.ano ?? "Baú"}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2 border-t border-border pt-2.5">
+                        <button
+                          type="button"
+                          onClick={() => iniciarEdicao(item)}
+                          className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:border-[#0284c7] hover:bg-[#0284c7]/10 hover:text-[#0284c7]"
+                        >
+                          <Pencil className="size-3.5" />
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleExcluir(item)}
+                          disabled={excluindoId === item.id}
+                          className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-red-50/50 px-2.5 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-600 hover:text-white disabled:opacity-50"
+                        >
+                          {excluindoId === item.id ? (
+                            <Loader2 className="size-3.5 animate-spin" />
+                          ) : (
+                            <Trash2 className="size-3.5" />
+                          )}
+                          Excluir
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );
