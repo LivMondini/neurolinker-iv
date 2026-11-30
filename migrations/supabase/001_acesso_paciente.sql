@@ -1,4 +1,4 @@
--- ==========================================================
+-- =========================================================
 -- NeuroLinker - migration 001
 -- Opção A: paciente acessa por DISPOSITIVO VINCULADO + PIN de 6 dígitos
 --
