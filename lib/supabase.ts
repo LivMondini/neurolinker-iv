@@ -530,25 +530,25 @@ export async function obterUrlAssinada(
 }
 
 // Baú do paciente já com URLs das mídias (via rota do servidor)
-export async function obterBaulComMidia() {
-  const sessionToken = obterTokenSessao();
-  if (!sessionToken) return null;
+export async function obterBaulComMidia(): Promise<BaulData | null> {
+  const baul = await obterBaul();
+  if (!baul) return null;
 
-  const res = await fetch("/api/baul-midia", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ sessionToken }),
-  });
+  const memorias = await Promise.all(
+    baul.memorias.map(async (m) => {
+      if (!m.media_path) return m;
+      try {
+        return { ...m, url: await obterUrlAssinada(m.media_path) };
+      } catch {
+        return m;
+      }
+    }),
+  );
 
-  if (res.status === 401) {
-    limparTokenSessao(); // sessão realmente inválida/expirada
-    return null;
-  }
-  if (!res.ok) {
-    // erro do servidor: não apaga a sessão, deixa a tela tratar
-    throw new Error("baul_indisponivel");
-  }
-  return await res.json();
+  return {
+    ...baul,
+    memorias,
+  };
 }
 
 export async function deletePerguntaJogo(id: string): Promise<void> {

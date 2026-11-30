@@ -146,7 +146,7 @@ export function PatientChest({
             {avatarUrl && (
               <AvatarImage
                 src={avatarUrl}
-                alt={`Foto de ${nome ?? "Seu João"}`}
+                alt=""
               />
             )}
             <AvatarFallback className="bg-sky-100 text-2xl font-semibold text-sky-700">

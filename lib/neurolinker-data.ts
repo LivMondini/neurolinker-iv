@@ -47,7 +47,7 @@ export const patients: PatientSummary[] = [
     age: 78,
     pin: "123456",
     stage: "Estágio Moderado",
-    avatarUrl: "/images/seu-joao-avatar.png",
+    avatarUrl: "/placeholder-user.jpg",
     lastActivity: "Hoje, 09:40",
     engagement: "Alto",
     engagementScore: 86,
