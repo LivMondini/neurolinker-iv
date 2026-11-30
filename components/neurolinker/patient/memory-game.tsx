@@ -14,8 +14,11 @@ type Props = {
     correctAnswer: boolean;
     category?: string;
   }[];
-  onFinish?: (acertos: number, total: number) => void; // <- NOVO
+  onFinish?: (acertos: number, total: number) => void;
 };
+
+// Tempo que o feedback fica na tela antes de avançar (ms)
+const FEEDBACK_DELAY = 2000;
 
 export function MemoryGame({ perguntas, onFinish }: Props) {
   const questions = perguntas ?? trueFalseQuestions;
@@ -37,8 +40,9 @@ export function MemoryGame({ perguntas, onFinish }: Props) {
   function handleAnswer(answer: boolean) {
     if (feedback || !current) return;
     const correct = answer === current.correctAnswer;
+    const novoScore = score + (correct ? 1 : 0);
     setFeedback(correct ? "correct" : "wrong");
-    if (correct) setScore((s) => s + 1);
+    if (correct) setScore(novoScore);
 
     timer.current = setTimeout(() => {
       if (index + 1 < questions.length) {
@@ -46,11 +50,9 @@ export function MemoryGame({ perguntas, onFinish }: Props) {
         setFeedback(null);
       } else {
         setFinished(true);
-        if (onFinish) {
-          onFinish?.(score + (correct ? 1 : 0), questions.length);
-        }
+        onFinish?.(novoScore, questions.length);
       }
-    }, 1200);
+    }, FEEDBACK_DELAY);
   }
 
   function handleRestart() {
@@ -63,81 +65,102 @@ export function MemoryGame({ perguntas, onFinish }: Props) {
   return (
     <Card className="flex flex-col gap-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-md sm:p-8">
       <div className="flex items-center gap-3">
-        <div className="flex size-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
-          <Gamepad2 className="size-6" />
+        <div className="flex size-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-800">
+          <Gamepad2 className="size-6" aria-hidden="true" />
         </div>
         <h2 className="text-2xl font-bold text-slate-900">Jogo da Memória</h2>
       </div>
 
       {questions.length === 0 ? (
-        <p className="text-lg text-slate-600">
+        <p className="text-lg text-slate-700">
           Ainda não há perguntas cadastradas. Peça ao seu cuidador para
           adicionar algumas.
         </p>
       ) : !finished ? (
         <div className="flex flex-col items-center gap-6 text-center">
-          <p className="text-xs font-medium uppercase tracking-wide text-emerald-700">
+          <p className="text-base font-semibold uppercase tracking-wide text-emerald-800">
             Pergunta {index + 1} de {questions.length}
           </p>
-          <p className="text-xl font-medium leading-relaxed text-slate-800 sm:text-2xl">
+          <p
+            id="pergunta-atual"
+            className="text-xl font-medium leading-relaxed text-slate-900 sm:text-2xl"
+          >
             {current.question}
           </p>
 
           {feedback ? (
             <div
+              role="status"
+              aria-live="polite"
               className={cn(
-                "flex items-center gap-2 rounded-full px-5 py-2.5 text-lg font-semibold",
+                "flex items-center gap-2 rounded-full px-6 py-3 text-xl font-semibold",
                 feedback === "correct"
-                  ? "bg-emerald-100 text-emerald-700"
-                  : "bg-rose-100 text-rose-700",
+                  ? "bg-emerald-100 text-emerald-900"
+                  : "bg-rose-100 text-rose-900",
               )}
             >
               {feedback === "correct" ? (
-                <Check className="size-5" />
+                <Check className="size-6" aria-hidden="true" />
               ) : (
-                <X className="size-5" />
+                <X className="size-6" aria-hidden="true" />
               )}
               {feedback === "correct"
                 ? "Muito bem!"
                 : "Não foi essa, mas tudo bem!"}
             </div>
           ) : (
-            <div className="flex w-full flex-col gap-4 sm:flex-row">
+            <div
+              role="group"
+              aria-labelledby="pergunta-atual"
+              className="flex w-full flex-col gap-4 sm:flex-row"
+            >
               <Button
                 size="lg"
                 onClick={() => handleAnswer(true)}
-                className="h-14 flex-1 rounded-xl bg-emerald-600 text-lg font-bold text-white hover:bg-emerald-700"
+                className="h-16 flex-1 rounded-xl border-2 border-emerald-800 bg-emerald-700 text-xl font-bold text-white hover:bg-emerald-800 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
               >
-                <Check className="size-6" data-icon="inline-start" />
+                <Check
+                  className="size-7"
+                  aria-hidden="true"
+                  data-icon="inline-start"
+                />
                 Verdadeiro
               </Button>
               <Button
                 size="lg"
                 onClick={() => handleAnswer(false)}
                 variant="outline"
-                className="h-14 flex-1 rounded-xl border border-rose-300 bg-rose-50 text-lg font-bold text-rose-800 hover:bg-rose-100"
+                className="h-16 flex-1 rounded-xl border-2 border-rose-800 bg-rose-50 text-xl font-bold text-rose-900 hover:bg-rose-100 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
               >
-                <X className="size-6" data-icon="inline-start" />
+                <X
+                  className="size-7"
+                  aria-hidden="true"
+                  data-icon="inline-start"
+                />
                 Falso
               </Button>
             </div>
           )}
         </div>
       ) : (
-        <div className="flex flex-col items-center gap-4 py-4 text-center">
-          <div className="flex size-16 items-center justify-center rounded-full bg-blue-100 text-blue-800">
-            <PartyPopper className="size-8" />
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex flex-col items-center gap-4 py-4 text-center"
+        >
+          <div className="flex size-16 items-center justify-center rounded-full bg-blue-100 text-blue-900">
+            <PartyPopper className="size-8" aria-hidden="true" />
           </div>
-          <p className="text-xl font-bold text-slate-900">
+          <p className="text-2xl font-bold text-slate-900">
             Você terminou o jogo!
           </p>
-          <p className="text-lg text-slate-700">
+          <p className="text-xl text-slate-800">
             Você acertou {score} de {questions.length} perguntas.
           </p>
           <Button
             size="lg"
             onClick={handleRestart}
-            className="rounded-2xl bg-emerald-600 text-base font-semibold hover:bg-emerald-700"
+            className="h-14 rounded-2xl bg-emerald-700 px-8 text-lg font-semibold hover:bg-emerald-800 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
           >
             Jogar novamente
           </Button>
