@@ -6,19 +6,14 @@ export const metadata: Metadata = {
   title: 'NeuroLinker — Terapia de Reminiscência e Estimulação Cognitiva',
   description:
     'NeuroLinker conecta memórias e preserva identidades: um web app de terapia de reminiscência e estimulação cognitiva para pacientes com doenças neurodegenerativas e seus cuidadores.',
-  generator: 'v0.app',
   icons: {
     icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
       {
         url: '/icon.svg',
         type: 'image/svg+xml',
       },
     ],
-    apple: '/apple-icon.png',
+    apple: '/icon.svg',
   },
 }
 

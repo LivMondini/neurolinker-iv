@@ -365,7 +365,7 @@ export function PatientsTable({
                 <TableHead className="text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody>
+           <TableBody>
               {filteredPatients.length === 0 && (
                 <TableRow>
                   <TableCell
@@ -507,14 +507,16 @@ export function PatientsTable({
                         Acessar conta
                       </Button>
                       <DropdownMenu>
-                        <DropdownMenuTrigger>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            aria-label={`Mais ações para ${patient.name}`}
-                          >
-                            <MoreHorizontal className="size-4" />
-                          </Button>
+                        <DropdownMenuTrigger
+                          render={
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              aria-label={`Mais ações para ${patient.name}`}
+                            />
+                          }
+                        >
+                          <MoreHorizontal className="size-4" />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem
@@ -787,17 +789,25 @@ export function PatientsTable({
                       </Badge>
                     ) : confirmRevokeId === d.id ? (
                       <div className="flex shrink-0 gap-2">
-                        <DropdownMenuTrigger
-                          render={
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              aria-label={`Mais ações para ${devTarget?.name ?? "este paciente"}`}
-                            />
-                          }
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={revokingId === d.id}
+                          onClick={() => setConfirmRevokeId(null)}
                         >
-                          <MoreHorizontal className="size-4" />
-                        </DropdownMenuTrigger>
+                          Cancelar
+                        </Button>
+                        <Button
+                          size="sm"
+                          disabled={revokingId === d.id}
+                          onClick={() => handleRevoke(d.id)}
+                          className="bg-red-600 text-white hover:bg-red-600/90"
+                        >
+                          {revokingId === d.id && (
+                            <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+                          )}
+                          Confirmar
+                        </Button>
                       </div>
                     ) : (
                       <Button
